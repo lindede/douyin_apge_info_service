@@ -24,14 +24,13 @@ import requests
 
 # ── 合法值（与 labels.py 保持同步）────────────────────────────
 VALID_PAGE_CLASSES = {
-    "DouyinEarningTasksPageInfo",
-    "DouyinOpenChestRewardsPageInfo",
-    "DouyinTotalRewardsPageInfo",
-    "DouyinNextAdPageInfo",
-    "DouyinAdShowPageInfo",
-    "DouyinHomePageInfo",
-    "AndroidDesktopPageInfo",
-    "OtherPageInfo",
+    "HomePage",  # 主页面
+    "VideoPage",      # 视频页面
+    "TaskPage",       # 任务页面
+    "AdPage",         # 广告页面
+    "PopupPage",      # 弹窗页面
+    "AndroidDesktopPage",  # Android 桌面页面
+    "OtherPage"      # 其他页面
 }
 VALID_MODEL_SOURCES = {"yolo", "llm"}
 REQUIRED_RESPONSE_KEYS = {"page_class", "class_confidence", "page_info", "detections", "model_source"}

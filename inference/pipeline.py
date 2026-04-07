@@ -22,7 +22,7 @@ from api.schemas import AnalyzeResponse, DetectionBoxSchema, DetectionItem
 from inference.classifier import Classifier
 from inference.detector import Detector
 from inference.mapper import map_detections_to_page_info
-from models import DetectionBox, PageInfo
+from models import DetectionBox
 from settings import CLS_CONF_THRESH, CLS_MODEL_BASE, DET_MODEL_BASE
 
 logger = logging.getLogger(__name__)
@@ -34,9 +34,10 @@ class InferencePipeline:
     """推理流水线（线程安全：模型权重只读，无可变状态）。"""
 
     def __init__(self) -> None:
-        service_dir = Path(__file__).parent.parent
-        self.classifier = Classifier(service_dir / CLS_MODEL_BASE)
-        self.detector   = Detector(service_dir / DET_MODEL_BASE)
+        logger.info("加载分类模型: %s", CLS_MODEL_BASE)
+        self.classifier = Classifier(CLS_MODEL_BASE)
+        logger.info("加载检测模型: %s", DET_MODEL_BASE)
+        self.detector   = Detector(DET_MODEL_BASE)
 
         # 延迟导入以避免循环依赖
         from llm.client import LLMClient
@@ -58,50 +59,46 @@ class InferencePipeline:
         page_class, confidence = self.classifier.predict(image)
         logger.debug("CLS → %s  conf=%.3f", page_class.name, confidence)
 
+
+        detections = self.detector.predict(image) if run_det else []
+        page_info  = map_detections_to_page_info(page_class, detections)
+
+        analyze_result = AnalyzeResponse(
+            page_class=page_class.name,
+            class_confidence=confidence,
+            page_info={
+                det_class.name: DetectionBoxSchema(crop_box=det_box.crop_box)
+                for det_class, det_box in page_info.items()
+            },
+            detections=[
+                DetectionItem(
+                    label=d.det_class.name,
+                    label_index=d.det_class.value,
+                    box=list(d.box),
+                    confidence=d.confidence,
+                )
+                for d in detections
+            ],
+            model_source="yolo",
+        )    
+
         # ── 2a. 高置信度：YOLO 路径 ──────────────────────────
         if confidence >= CLS_CONF_THRESH:
-            detections = self.detector.predict(image) if run_det else []
-            page_info  = map_detections_to_page_info(page_class, detections)
-
-            return AnalyzeResponse(
-                page_class=page_class.name,
-                class_confidence=confidence,
-                page_info=self._serialize_page_info(page_info),
-                detections=[
-                    DetectionItem(
-                        label=d.det_class.name,
-                        label_index=d.det_class.value,
-                        box=list(d.box),
-                        confidence=d.confidence,
-                    )
-                    for d in detections
-                ],
-                model_source="yolo",
-            )
+            return analyze_result
 
         # ── 2b. 低置信度：LLM 回退 ───────────────────────────
         logger.info(
             "CLS 置信度 %.3f < %.3f，回退大模型", confidence, CLS_CONF_THRESH
         )
-        return self.llm_client.analyze(image, cls_confidence=confidence)
 
-    # ── 工具方法 ─────────────────────────────────────────────
+        try:
+            llm_response = self.llm_client.analyze(image, confidence)
+        except Exception as e:
+            #logger.exception("调用大模型 API 失败，返回 YOLO 结果")
+            logger.error("调用大模型 API 失败，返回 YOLO 结果：%s", e, exc_info=True)
+            llm_response = analyze_result
 
-    @staticmethod
-    def _serialize_page_info(
-        page_info: PageInfo,
-    ) -> dict[str, DetectionBoxSchema | None]:
-        """将 PageInfo 子类实例序列化为 Pydantic schema 字典。"""
-        result: dict[str, DetectionBoxSchema | None] = {}
-        for field_name, value in vars(page_info).items():
-            if isinstance(value, DetectionBox):
-                result[field_name] = DetectionBoxSchema(
-                    crop_box=list(value.crop_box) if value.crop_box else None,
-                    normalized_text=value.normalized_text,
-                )
-            else:
-                result[field_name] = None
-        return result
+        return llm_response
 
 
 def get_pipeline() -> InferencePipeline:

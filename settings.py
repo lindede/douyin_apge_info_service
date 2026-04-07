@@ -15,8 +15,9 @@ IMG_HEIGHT = 567   # 像素
 
 
 # ── 预训练权重────────────────────────────
-CLS_MODEL_BASE = "cls_v15_best.pt"
-DET_MODEL_BASE = "det_v18_best.pt"
+_service_dir = Path(__file__).parent
+CLS_MODEL_BASE = os.getenv("CLS_MODEL_BASE", _service_dir / "cls_v13_douyin_best.pt")
+DET_MODEL_BASE = os.getenv("DET_MODEL_BASE", _service_dir / "det_v13_douyin_best.pt")
 
 
 # ── 推理置信度阈值 ───────────────────────────────────────────

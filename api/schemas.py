@@ -22,8 +22,8 @@ class AnalyzeRequest(BaseModel):
 
 class DetectionBoxSchema(BaseModel):
     """单个检测框信息"""
-    crop_box: Optional[list[int]] = Field(
-        None, description="检测框坐标 [x1, y1, x2, y2]（像素，左上原点）"
+    crop_box: list[int] = Field(
+        ..., description="检测框坐标 [x1, y1, x2, y2]（像素，左上原点）"
     )
     normalized_text: Optional[str] = Field(
         None, description="框内文字（YOLO 路径为 null，LLM 路径由大模型返回）"
@@ -44,7 +44,7 @@ class AnalyzeResponse(BaseModel):
     """分析响应体"""
     page_class: str       = Field(..., description="页面分类名称（PageClass.name）")
     class_confidence: float = Field(..., description="分类置信度（0~1）")
-    page_info: dict[str, Optional[DetectionBoxSchema]] = Field(
+    page_info: dict[str, DetectionBoxSchema] = Field(
         ..., description="页面元素信息（字段与对应 PageInfo 子类一致）"
     )
     detections: list[DetectionItem] = Field(

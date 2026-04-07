@@ -24,7 +24,6 @@ from openai import OpenAI
 from PIL import Image
 
 from api.schemas import AnalyzeResponse, DetectionBoxSchema
-from inference.mapper import FIELD_MAPPING, PAGE_INFO_CLASS_MAP
 from labels import PageClass
 from models import DetectionBox
 from settings import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL

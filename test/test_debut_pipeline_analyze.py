@@ -16,7 +16,7 @@ def debug_pipeline_analyze():
     pipeline = get_pipeline()
 
     # 读取测试图片（请替换为实际路径）
-    with open("test/images/capture_test_20260324_152111.png", "rb") as f:
+    with open("test/images/capture_test_20260324_153211.png", "rb") as f:
         image_bytes = f.read()
 
     # 调用 analyze 方法
