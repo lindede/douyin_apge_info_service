@@ -10,8 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 
 # ── scrcpy 截图分辨率 ────────────────────────────────────────
-IMG_WIDTH  = 255   # 像素
-IMG_HEIGHT = 567   # 像素
+#IMG_WIDTH  = 255   # 像素
+#IMG_HEIGHT = 567   # 像素
 
 
 # ── 预训练权重────────────────────────────
